@@ -24,7 +24,7 @@ ALT = {
  "oras_castigator": ["ORAS_CASTIGATOR", "Oras castigator"],
  "tip_modificare": ["TIP_MODIFICARE", "Tip modificare"],
  "valoare_modificare": ["VALOARE_MODIFICARE", "Valoare modificare", "Valoare noua contract"],
- "data_modificare": ["DATA_MODIFICARE", "Data modificare"],
+ "data_modificare": ["DATA_MODIFICARE", "Data modificare", "Dată anunț de modificare", "Data anunt de modificare", "DATA_ANUNT_MODIFICARE"],
  "descriere": ["DESCRIERE", "Descriere modificare", "Motiv modificare", "Descrierea modificarilor", "Denumire contract"],
  "valoare_inainte": ["Valoarea totala actualizata a contractului inainte de modificari", "VALOARE_INAINTE"],
  "valoare_dupa": ["Valoarea totala a contractului dupa modificari", "VALOARE_DUPA"],
