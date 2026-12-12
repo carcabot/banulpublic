@@ -15,6 +15,7 @@ Un pipeline Python strânge datele în `data/integritate.db`, `site/pregateste.p
 | 2 | `ingest/seap_detail.py` | loturi + contracte + câștigători pentru anunțurile din clusterele de produs → `detalii` | nu |
 | 3 | `ingest/datagov.py` | contracte, modificări, negocieri fără anunț (2023+) → `contracte`, `dg_*` | nu |
 | 3b | `ingest/directe.py` | toate achizițiile directe din SEAP (data.gov.ro, 2023+), cu furnizor și CUI → `da` | nu |
+| 3c | `ingest/alesi.py` | aleșii locali din 2024, reconstituiți din candidaturile BEC și rezultatele AEP → `alesi`, `alesi_autoritati` | nu |
 | 4 | `ingest/anaf.py` | data înființării / stare / sediu pentru câștigători → `firme` | nu |
 | 5 | `transform/linii_pret.py` | încadrare în cluster + cantitate (regex) → `linii_pret` | nu |
 | 6 | `transform/ai_cantitati.py` | doar liniile ambigue, o singură dată, Haiku prin `claude -p`; cache în `ai_cantitati` | model mic |
@@ -27,7 +28,9 @@ Un pipeline Python strânge datele în `data/integritate.db`, `site/pregateste.p
 S1 preț unitar peste mediană · S2 preț/valoare identică la autorități diferite · S3 piață dominată de un furnizor · S4 firmă dependentă de o autoritate ·
 S5 firmă nou-înființată cu contracte mari · S6 firmă inactivă/radiată · S7 majorări prin acte adiționale · S8 atribuiri repetate fără anunț ·
 S9 anulări repetate · S10 asociere cu partener care nu câștigă singur · S11 câștigători cu același sediu · S12 dispersie de preț la același furnizor · S13 contract la valoarea estimată.
-Din achizițiile directe (`detect/semnale_da.py`, coduri din ghidul Corpului de Control al Prim-Ministrului): S14 achiziții directe repetate care trec împreună de prag (fragmentare, A2) · S15 achiziții directe peste pragul legal (A3) · S16 un furnizor domină achizițiile directe ale autorității (E14).
+Din achizițiile directe (`detect/semnale_da.py`, coduri din ghidul Corpului de Control al Prim-Ministrului): S14 achiziții directe repetate care trec împreună de prag (fragmentare, A2) · S15 achiziții directe peste pragul legal (A3) · S16 un furnizor domină achizițiile directe ale autorității (E14) · S17 proiectant prin achiziție directă, apoi câștigător al lucrării (A8) · S18 aceeași sumă plătită direct lună de lună · S19 achiziții directe de la o firmă inactivă sau radiată · S20 firmă nou-înființată care vinde direct sume mari (P1.8).
+Din lista aleșilor locali (`detect/semnale_alesi.py`): S22 furnizor cu același nume ca un ales al autorității (E2), marcat „nume identic, de verificat”.
+Fișa unei autorități arată și cât din banii ei s-au cheltuit prin cumpărare directă, față de autoritățile de același fel (comune, orașe, municipii, județe, spitale).
 
 ## Lecții
 - SEAP blochează (HTTP 403) după ~25 min la 2–3 cereri/s pe două fluxuri. Un singur flux, ≥1,5 s pauză, plafon zilnic; jobul se oprește la 403.

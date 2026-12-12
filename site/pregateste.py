@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Construiește baza de servire `data/site.db` (mică, doar citire, indexată pentru paginile site-ului) din `data/integritate.db`.
 Tot ce e lent se calculează aici; serverul face doar căutări pe index."""
-import json, os, re, sqlite3, sys, time, unicodedata
+import json, os, re, sqlite3, statistics as st, sys, time, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from common import ROOT, log
 from transform.clustere import CLUSTERE, varianta, include
@@ -107,8 +107,9 @@ def main():
     rows = []
     for r in s.execute("SELECT id, tip, cui, detalii FROM semnale").fetchall():
         d = json.loads(r["detalii"]); a, f = set(), set()
-        if r["tip"] in ("S1", "S13", "S4", "S7", "S8", "S9", "S11", "S14", "S15", "S16"): a.add(r["cui"])
-        if r["tip"] in ("S2", "S3", "S5", "S12", "S10"): f.update(str(r["cui"] or "").split(","))
+        if r["tip"] in ("S1", "S13", "S4", "S7", "S8", "S9", "S11", "S14", "S15", "S16", "S17", "S18", "S19", "S22"): a.add(r["cui"])
+        if r["tip"] in ("S2", "S3", "S5", "S12", "S10", "S20"): f.update(str(r["cui"] or "").split(","))
+        if d.get("cui_autoritate"): a.add(d["cui_autoritate"])
         if d.get("cui_furnizor"): f.add(d["cui_furnizor"])
         if r["tip"] == "S10": f.update(d.get("cui") or [])
         if r["tip"] == "S11": f.update(x["cui"] for x in d.get("firme") or [])
@@ -124,13 +125,37 @@ def main():
     INSERT INTO cauta SELECT nume || ' ' || cui, 'autoritate', cui, coalesce(judet,''), valoare + da_valoare FROM autoritati WHERE nume IS NOT NULL;
     INSERT INTO cauta SELECT nume || ' ' || cui, 'firma', cui, coalesce(judet,''), valoare + da_valoare FROM firme WHERE nume IS NOT NULL;
     """)
-    import statistics as st
     OMOGENE = {"microbuz_electric", "microbuz_hibrid", "buldoexcavator", "tabla_interactiva", "laptop", "tableta", "pubela"}
     for cl in CLUSTERE:
         ps = [r[0] for r in s.execute("SELECT p FROM linii_pret WHERE cluster=? AND ac=0", (cl["id"],))]
         if len(ps) >= 5:
             s.execute("INSERT INTO clustere VALUES(?,?,?,?,?,?,?)", (cl["id"], cl["nume"], len(ps), st.median(ps), min(ps), max(ps), int(cl["id"] in OMOGENE)))
             s.execute("INSERT INTO cauta VALUES(?,?,?,?,?)", (cl["nume"], "produs", cl["id"], f"{len(ps)} contracte", 1e12))
+    # Aleșii locali din 2024 ai autorităților legate de o localitate sau de un județ (ingest/alesi.py).
+    s.execute("CREATE TABLE alesi(cui TEXT, functie TEXT, nume TEXT, partid TEXT, ord INTEGER)")
+    if s.execute("SELECT 1 FROM src.sqlite_master WHERE name='alesi_autoritati'").fetchone():
+        s.execute("""INSERT INTO alesi SELECT a.cui, l.functie, l.nume, l.partid, l.ord FROM src.alesi_autoritati a JOIN src.alesi l ON l.judet_k=a.judet_k AND l.uat_k=a.uat_k
+                     WHERE a.cui IN (SELECT cui FROM autoritati)""")
+    s.execute("CREATE INDEX al_cui ON alesi(cui)")
+    # Cât din banii unei autorități se cheltuie fără procedură, față de autoritățile de același fel. O comună cumpără firesc
+    # mai mult direct decât un consiliu județean, de aceea comparația se face în interiorul felului, nu pe toată țara.
+    # Spitalele și școlile se recunosc oriunde în nume. Județul, municipiul, orașul și comuna doar la începutul numelui
+    # (după „UAT”, „Primăria”, „Consiliul local”), altfel „Direcția de Asistență Socială a Municipiului X” ar trece drept municipiu.
+    INCEPUT = r"^(?:uat |u a t |unitatea administrativ teritoriala |primaria |consiliul local (?:al )?)?"
+    FELURI = [("spital", r"spital|sanatori|ambulan|institut\w* (clinic|national|de boli|de urgenta|oncologic)"),
+              ("școală", r"scoal|liceu|colegi|gradini|universit|inspectorat\w* scolar|palatul copiilor|clubul copiilor|seminar\w* teologic|cresa"),
+              ("județ", INCEPUT + r"(?:judetul|consiliul judetean)\b"), ("municipiu", INCEPUT + r"(?:municipiul|municipiului|mun)\b"),
+              ("oraș", INCEPUT + r"(?:orasul|orasului|oras)\b"), ("comună", INCEPUT + r"(?:comuna|comunei|com)\b")]
+    def felul(nume):
+        n = re.sub(r"[^a-z0-9]+", " ", unicodedata.normalize("NFKD", (nume or "").lower()).encode("ascii", "ignore").decode()).strip()
+        return next((f for f, rx in FELURI if re.search(rx, n)), "altele")
+    s.executescript("ALTER TABLE autoritati ADD COLUMN fel TEXT; ALTER TABLE autoritati ADD COLUMN da_pondere REAL; CREATE TABLE feluri(fel TEXT PRIMARY KEY, n INTEGER, mediana REAL, p90 REAL);")
+    for r in s.execute("SELECT cui, nume FROM autoritati").fetchall(): s.execute("UPDATE autoritati SET fel=? WHERE cui=?", (felul(r["nume"]), r["cui"]))
+    s.execute("UPDATE autoritati SET da_pondere = da_valoare / (da_valoare + valoare) WHERE da_valoare + valoare >= 500000")
+    pe_fel = {}
+    for r in s.execute("SELECT fel, da_pondere FROM autoritati WHERE da_pondere IS NOT NULL"): pe_fel.setdefault(r["fel"], []).append(r["da_pondere"])
+    for fel, xs in pe_fel.items():
+        xs.sort(); s.execute("INSERT INTO feluri VALUES(?,?,?,?)", (fel, len(xs), st.median(xs), xs[min(len(xs) - 1, int(0.9 * len(xs)))]))
     # Statistici pe variantă: prețul unui contract se compară cu mediana variantei lui, nu cu a întregii categorii.
     s.execute("CREATE TABLE variante(cluster TEXT, varianta TEXT, n INTEGER, mediana REAL, pmin REAL, pmax REAL, PRIMARY KEY(cluster, varianta))")
     grupe = {}
@@ -142,6 +167,7 @@ def main():
                 anunturi=src("SELECT count(*) FROM src.anunturi"), anunturi_pana=src("SELECT max(data) FROM src.anunturi"), contracte_pana=src("SELECT max(data) FROM contracte"),
                 detalii=src("SELECT count(*) FROM src.detalii"), tipuri={k: dict(nume=v[0], sens=v[1], n=src(f"SELECT count(*) FROM semnale WHERE tip='{k}'")) for k, v in TIPURI.items()},
                 judete=JUDETE, da=src("SELECT coalesce(sum(da_n),0) FROM autoritati"), da_valoare=src("SELECT coalesce(sum(da_valoare),0) FROM autoritati"),
+                alesi=src("SELECT count(*) FROM alesi"), alesi_autoritati=src("SELECT count(DISTINCT cui) FROM alesi"),
                 da_pana=src("SELECT max(substr(publicat,1,10)) FROM src.da WHERE publicat<=datetime('now')") if are_da else None)
     meta.update(curs_bnr(out))
     s.execute("CREATE TABLE meta(k TEXT PRIMARY KEY, v TEXT)"); s.execute("INSERT INTO meta VALUES('meta', ?)", (json.dumps(meta, ensure_ascii=False),))

@@ -30,7 +30,7 @@ client MCP ──POST /mcp/server──▶ web/server.ts ──▶ web/mcp.ts �
 |---|---|---|
 | `describe_data` | | surse, perioadă, totaluri, tipuri de semnale, județe, șabloane de URL, limite |
 | `search` | `q`, `kind?`, `limit?` | autorități, firme și produse, cu cheia de folosit mai departe |
-| `get_authority` | `cui` | totaluri, pe ani, pe proceduri, primii 15 furnizori |
+| `get_authority` | `cui` | totaluri, pe ani, pe proceduri, primii 15 furnizori, achizițiile directe cu ponderea lor față de autoritățile de același fel, aleșii locali din 2024 |
 | `get_company` | `cui` | date ANAF, totaluri, pe ani, primele 15 autorități, parteneri de asociere |
 | `list_contracts` | `authority_cui?`, `company_cui?`, `year?`, `page?` | contracte, 50 pe pagină, cu `url_seap` |
 | `list_signals` | `type?`, `county?`, `min_level?`, `cui?`, `q?`, `page?` | semnale, 30 pe pagină, cu entitățile implicate |

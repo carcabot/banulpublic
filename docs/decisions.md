@@ -58,6 +58,29 @@ proiectul de față este un proces Bun peste un fișier SQLite.
 - Numărul unei achiziții directe nu este identificatorul paginii ei din SEAP, deci semnalele arată
   numărul, fără link.
 
+## 2026-11-17: aleșii locali și semnalele S17–S22
+
+- Nu există o listă oficială a aleșilor din 2024. Se reconstituie din candidaturile BEC și din rezultatele AEP (copia publică a
+  Code for Romania, fiindcă adresa oficială nu mai răspunde): primii N de pe lista fiecărui partid, N fiind mandatele câștigate.
+  Rezultat: 3.186 de primari, 39.739 de consilieri locali, 42 de președinți și 1.338 de consilieri județeni; 55 de mandate au
+  rămas fără nume. 2.977 de localități sunt legate de autoritatea lor contractantă, după județul din ANAF și numele fără prefix.
+- Lista arată dreptul la mandat în ziua numărătorii. Nu cuprinde demisii, validări, supleanți, schimbări de partid, alegeri
+  repetate sau viceprimari. Pagina și MCP spun asta lângă listă.
+- S22 potrivește numele complet al unui ales cu numele unui furnizor al aceleiași autorități. Toate cuvintele numelui trebuie
+  să apară în numele furnizorului. Nu se potrivește doar numele de familie și nu se deduce rudenia. Formularea este „poartă
+  numele”, cu nota că nu dovedește identitatea persoanei. Nivelul 2 doar când furnizorul este o persoană (PFA, întreprindere
+  individuală, nume fără formă de societate) și suma trece de 20.000 de lei.
+- S17 (proiectant, apoi executant) are nivelul 1 când firma a câștigat lucrarea doar în asociere: într-un contract de proiectare
+  și execuție proiectantul este de regulă un membru al asocierii.
+- S20 (firmă nouă) cere înființare cu cel mult șase luni înainte de prima achiziție directă, un milion de lei în primul an și
+  cel mult trei autorități. Fără ultimele două condiții ieșeau 1.664 de firme, majoritatea comercianți obișnuiți.
+- Ponderea cumpărărilor directe se compară doar între autorități de același fel și nu se arată unde nu spune nimic: la școli,
+  care cumpără aproape numai direct, și la instituțiile neîncadrate. Este un indicator pe fișă, nu un semnal.
+- Lăsat deoparte: „o singură ofertă”. Valorile ofertei minime și maxime există la 17% din anunțuri și nu am putut confirma că
+  egalitatea lor înseamnă un singur ofertant. Numărul de oferte primite este în anunț, dar pipeline-ul nu îl citește încă.
+- Data modificării de contract nu se citea din fișierele vechi (coloana se numește „Dată anunț de modificare”). Maparea este
+  corectată în `ingest/datagov.py` și are efect la următoarea încărcare completă.
+
 ## 2026-11-17: site pentru cititori, nu pentru roboți
 
 - Limită de cereri pe IP pentru pagini și, separat, pentru MCP, pe minut și pe oră.

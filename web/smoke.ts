@@ -105,6 +105,21 @@ check("list_signals total fără filtre bate cu describe_data", (await call("lis
 const tip = d.data.tipuri_semnale.find((t: any) => t.numar > 0);
 check("list_signals pe tip: totalul bate cu describe_data", (await call("list_signals", { type: tip.tip })).data?.total === tip.numar);
 check("list_signals pe județ", !(await call("list_signals", { county: jud })).err);
+// straturile adăugate ulterior există doar dacă pașii lor din pipeline au rulat; se verifică numai atunci
+if (d.data.tipuri_semnale.some((t: any) => t.tip === "S14" && t.numar > 0)) {
+  check("achizițiile directe apar în fișa autorității", a.data.achizitii_directe?.numar >= 0 && Array.isArray(a.data.achizitii_directe?.top_furnizori));
+  const s14 = (await call("list_signals", { type: "S14" })).data?.semnale?.[0];
+  check("semnalele din achiziții directe au furnizor și exemple", !!s14?.detalii?.cui_furnizor && s14.detalii.cele_mai_mari?.length > 0);
+}
+const s22 = d.data.tipuri_semnale.find((t: any) => t.tip === "S22" && t.numar > 0) ? (await call("list_signals", { type: "S22" })).data?.semnale?.[0] : null;
+if (s22) {
+  check("semnalul de nume identic spune că trebuie verificat", /nu dovedește/.test(s22.detalii?.de_verificat || ""));
+  const cuiAles = s22.entitati.find((e: any) => e.fel === "autoritate")?.cui;
+  const al = cuiAles ? (await call("get_authority", { cui: cuiAles })).data?.alesi_locali_2024 : null;
+  check("fișa autorității are aleșii locali, cu primar", al?.persoane?.some((p: any) => p.functie === "primar" || p.functie.startsWith("președinte")));
+  const pg = cuiAles ? await get("/autoritate/" + encodeURIComponent(cuiAles)) : null;
+  check("pagina autorității arată caseta cu aleșii și nota despre reconstituire", !!pg && pg.t.includes('id="alesi"') && pg.t.includes("reconstituită"));
+}
 check("list_signals tip greșit e eroare", (await call("list_signals", { type: "S99" })).err);
 check("list_signals județ greșit e eroare", (await call("list_signals", { county: "Narnia" })).err);
 const pp = await call("get_product_prices", { id: produs.id });

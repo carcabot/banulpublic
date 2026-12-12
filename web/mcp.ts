@@ -83,6 +83,7 @@ export function makeMcp(ctx: McpCtx) {
           M.da ? "Achizițiile directe apar doar ca totaluri și ca primii 12 parteneri; cele făcute în afara catalogului SEAP lipsesc. Pragurile lor: 270.120 lei produse și servicii, 900.400 lei lucrări." : "Achizițiile directe nu sunt incluse.",
           "Numărul de oferte, asociații și administratorii firmelor nu sunt în datele deschise.",
           "Județul este cel al sediului autorității, deci instituțiile centrale apar la București.",
+          ...(M.alesi ? ["Aleșii locali (get_authority) sunt reconstituiți din candidaturile BEC și rezultatele AEP din iunie 2024, nu dintr-o listă oficială a mandatelor în curs. Un furnizor cu numele unui ales (semnalul S22) nu este neapărat aceeași persoană."] : []),
         ],
         nota: NOTA,
       }),
@@ -116,9 +117,11 @@ export function makeMcp(ctx: McpCtx) {
           top_furnizori: top.map((t) => ({ cui: t.k, nume: t.nume, judet: t.judet, infiintata: t.di, contracte: t.n, valoare_lei: r0(t.v), pondere_pct: pct(t.v, x.valoare), semnale: t.semnale ?? 0, url: uF(t.k) })),
           achizitii_directe: !M.da ? undefined : {
             numar: x.da_n, valoare_lei: r0(x.da_valoare),
+            ...(x.da_pondere != null ? (() => { try { const f = q("SELECT * FROM feluri WHERE fel=?").get(x.fel) as any; return { pondere_in_total_pct: Math.round(x.da_pondere * 1000) / 10, fel_autoritate: x.fel, mediana_felului_pct: f ? Math.round(f.mediana * 1000) / 10 : null, percentila_90_a_felului_pct: f ? Math.round(f.p90 * 1000) / 10 : null }; } catch { return {}; } })() : {}),
             pe_ani: (q("SELECT y, n, v FROM da_ani WHERE ca=? ORDER BY y").all(cui) as any[]).map((r) => ({ an: +r.y, numar: r.n, valoare_lei: r0(r.v) })),
             top_furnizori: (q("SELECT t.cf k, coalesce(f.nume, t.nume) nume, f.cui are, t.n, t.v FROM da_top t LEFT JOIN firme f ON f.cui=t.cf WHERE t.ca=? ORDER BY t.v DESC").all(cui) as any[]).map((t) => ({ cui: t.k, nume: t.nume, numar: t.n, valoare_lei: r0(t.v), pondere_pct: pct(t.v, x.da_valoare), url: t.are ? uF(t.k) : null })),
           },
+          alesi_locali_2024: M.alesi ? (() => { const rs = q("SELECT functie, nume, partid FROM alesi WHERE cui=? ORDER BY CASE WHEN functie LIKE 'consilier%' THEN 1 ELSE 0 END, ord").all(cui) as any[]; return rs.length ? { nota: "Reconstituiți din candidaturile BEC și rezultatele AEP din 9 iunie 2024; nu reflectă schimbările ulterioare.", persoane: rs.map((r) => ({ functie: r.functie, nume: r.nume, partid: r.partid })) } : undefined; })() : undefined,
           url: uA(x.cui), nota: NOTA,
         };
       },

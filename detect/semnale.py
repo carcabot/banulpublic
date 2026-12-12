@@ -26,6 +26,8 @@ TIPURI = {
 
 from detect.semnale_da import TIPURI_DA, FNS_DA
 TIPURI.update(TIPURI_DA)
+from detect.semnale_alesi import TIPURI_ALESI, FNS_ALESI
+TIPURI.update(TIPURI_ALESI)
 
 def add(c, tip, scor, entitate, cui, titlu, valoare, det):
     c.execute("INSERT INTO semnale(tip,scor,entitate,cui,titlu,valoare,detalii) VALUES(?,?,?,?,?,?,?)", (tip, scor, entitate, cui, titlu, valoare, json.dumps(det, ensure_ascii=False)))
@@ -218,6 +220,7 @@ def main():
         CREATE INDEX IF NOT EXISTS ix_s_tip ON semnale(tip);""")
     fns = [("S1,S2,S12,S13", S1_S12_S13), ("S2", S2b), ("S3", S3), ("S4", S4), ("S5,S6,S11", S5_S6_S11), ("S7", S7), ("S8", S8), ("S9", S9), ("S10", S10)]
     if has(c, "da"): fns += FNS_DA  # achizițiile directe, dacă ingest/directe.py a rulat
+    if has(c, "alesi"): fns += FNS_ALESI  # aleșii locali, dacă ingest/alesi.py a rulat
     doar = set(a.doar.split(",")) if a.doar else None
     if not doar: c.execute("DELETE FROM semnale")
     for ids, fn in fns:
